@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Classroom &amp; Maintenance Management</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --text:#1f2937; --muted:#6b7280;
+    --primary:#4f46e5; --green:#16a34a; --red:#dc2626; --amber:#d97706; --blue:#2563eb;
+    --border:#e5e7eb; --side:#1e1b4b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  .hidden{display:none !important}
+
+  /* Landing / login gate */
+  .gate-head{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;text-align:center;padding:28px 20px}
+  .gate-head h1{font-size:1.6rem}
+  .gate-head p{opacity:.85;margin-top:4px}
+  .gate-wrap{max-width:1080px;margin:30px auto;padding:15px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+  .role-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center;
+             box-shadow:0 3px 12px rgba(0,0,0,.05)}
+  .role-card .icon{font-size:2.2rem}
+  .role-card h3{margin:8px 0 6px;font-size:1.05rem;color:#1d4ed8}
+  .role-card p{font-size:.88rem;color:var(--muted);margin-bottom:14px;min-height:60px}
+  .login-box{max-width:480px;margin:0 auto;background:#fff;border:1px solid var(--border);border-radius:12px;padding:24px}
+  .login-box h2{font-size:1.1rem;color:#1d4ed8;margin-bottom:12px}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:14px;line-height:1.6}
+  .err{color:var(--red);font-size:.88rem;margin-top:10px;min-height:1em}
+
+  /* App layout */
+  .layout{display:flex;min-height:100vh}
+  .sidebar{width:240px;background:var(--side);color:#e0e7ff;position:fixed;top:0;bottom:0;left:0;
+           display:flex;flex-direction:column;transition:transform .25s;z-index:30}
+  .brand{display:flex;align-items:center;gap:12px;padding:22px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#a855f7);
+        display:grid;place-items:center;font-weight:800;color:#fff}
+  .brand strong{display:block;color:#fff;font-size:1rem}
+  .brand small{font-size:.72rem;opacity:.7}
+  .nav{display:flex;flex-direction:column;padding:14px 10px;gap:4px;flex:1}
+  .nav-link{background:none;border:0;color:#c7d2fe;text-align:left;padding:11px 14px;border-radius:8px;font-size:.92rem;cursor:pointer}
+  .nav-link:hover{background:rgba(255,255,255,.08);color:#fff}
+  .nav-link.active{background:var(--primary);color:#fff;font-weight:600}
+  .side-foot{padding:16px 20px;font-size:.78rem;border-top:1px solid rgba(255,255,255,.08)}
+  .side-foot p{opacity:.75;margin-bottom:10px;word-break:break-word}
+
+  .main{margin-left:240px;flex:1;min-width:0}
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;
+          gap:14px;position:sticky;top:0;z-index:10}
+  .topbar h1{font-size:1.25rem}
+  .topbar .who{margin-left:auto;font-size:.85rem;color:var(--muted)}
+  .menu-btn{display:none;background:none;border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:1.1rem;cursor:pointer}
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
+  .content{padding:24px 28px;max-width:1280px}
+
+  @media (max-width:900px){
+    .sidebar{transform:translateX(-100%)}
+    .sidebar.open{transform:none}
+    .main{margin-left:0}
+    .menu-btn{display:block}
+    .overlay.show{display:block}
+    .content{padding:16px}
+    .topbar{padding:14px 16px}
+    .topbar .who{display:none}
+  }
+
+  /* Pages & panels */
+  .page{display:none}
+  .page.active{display:block}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+  .panel h2{font-size:1.02rem;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#1d4ed8}
+  .muted{color:var(--muted);font-size:.85rem;font-weight:400}
+  .empty{text-align:center;color:var(--muted);padding:40px;background:var(--card);border-radius:12px;border:1px solid var(--border)}
+  .note{padding:12px 14px;border-radius:8px;font-size:.9rem;background:#eef2ff;color:#312e81}
+  .note.warn{background:#fffbeb;color:#92400e;border-left:3px solid var(--amber)}
+  .summary{font-size:.88rem;margin-bottom:12px}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;border-top:3px solid var(--primary)}
+  .stat.green{border-top-color:var(--green)} .stat.red{border-top-color:var(--red)} .stat.amber{border-top-color:var(--amber)}
+  .stat span{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .stat strong{display:block;font-size:1.7rem;margin-top:4px}
+
+  /* Forms */
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+  label{font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+  input,select,textarea{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;
+        font-size:.9rem;color:var(--text);background:#fff;width:100%}
+  input[readonly],input:disabled{background:#f9fafb;color:var(--muted)}
+  input[type=file]{padding:8px}
+  textarea{resize:vertical;min-height:90px}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+  .wide{grid-column:1/-1}
+  .btn{background:var(--primary);color:#fff;border:0;padding:10px 18px;border-radius:8px;cursor:pointer;
+       font-weight:600;font-size:.9rem;justify-self:start}
+  .btn:hover{opacity:.92}
+  .btn.small{padding:6px 12px;font-size:.78rem}
+  .btn.danger{background:var(--red)}
+  .btn.ghost{background:#eef2ff;color:var(--primary)}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* Tables */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{text-align:left;padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+  th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;background:#f9fafb;white-space:nowrap}
+  td select{width:auto;min-width:120px;padding:6px 8px;font-size:.82rem}
+
+  /* Pills & tags */
+  .pill{display:inline-block;font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;color:#fff;white-space:nowrap}
+  .pill.available,.pill.resolved{background:var(--green)}
+  .pill.booked{background:var(--red)}
+  .pill.maintenance,.pill.progress{background:var(--amber)}
+  .pill.likely{background:var(--blue)}
+  .pill.pr-High{background:var(--red)}
+  .pill.pr-Medium{background:var(--amber)}
+  .pill.pr-Low{background:#64748b}
+  .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  .tag{font-size:.72rem;background:#eef2ff;color:var(--primary);padding:3px 9px;border-radius:999px;font-weight:600}
+
+  /* Booking confirmation */
+  .confirm{border-top:4px solid var(--green)}
+  .confirm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .confirm-head h2{margin:0}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .kv div{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+  .kv span{display:block;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .kv strong{display:block;font-size:.95rem;margin-top:3px}
+
+  /* Availability & cards */
+  .filters{display:flex;flex-wrap:wrap;gap:12px;background:var(--card);border:1px solid var(--border);
+           border-radius:12px;padding:16px;margin-bottom:22px}
+  .filters label{flex:1;min-width:150px}
+  .filters input,.filters select{flex:1;min-width:150px}
+  .building{margin-bottom:28px}
+  .building h2{font-size:1.15rem;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .count{font-size:.8rem;color:var(--muted);font-weight:500}
+  .floor{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+  .floor h3{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .room{background:#fff;border:1px solid var(--border);border-left:5px solid var(--border);border-radius:10px;padding:14px;
+        transition:transform .15s,box-shadow .15s}
+  .room:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  .room.available{border-left-color:var(--green)}
+  .room.booked{border-left-color:var(--red)}
+  .room.maintenance{border-left-color:var(--amber)}
+  .room-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+  .room-no{font-weight:700}
+  .sub{font-size:.78rem;color:var(--muted);margin-bottom:10px}
+  .room dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.85rem}
+  .room dt{color:var(--muted)}
+  .room dd{font-weight:500}
+
+  /* Query cards */
+  .item{border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px;background:#fff}
+  .query-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+  .item h3{font-size:.98rem}
+  .item p{font-size:.88rem;color:#374151;margin-bottom:6px}
+  .meta{font-size:.78rem;color:var(--muted)}
+  .qimg{max-width:260px;max-height:200px;display:block;margin:10px 0;border-radius:8px;border:1px solid var(--border)}
+  .track{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+  .step{font-size:.72rem;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:var(--muted)}
+  .step.done{background:#dcfce7;color:#166534;font-weight:600}
+  .alloc-cell small{display:block;color:var(--muted)}
+
+  /* Toast */
+  .toast{position:fixed;bottom:22px;right:22px;background:#111827;color:#fff;padding:12px 18px;border-radius:8px;
+         font-size:.88rem;opacity:0;transform:translateY(10px);transition:.25s;z-index:60;pointer-events:none;max-width:90vw}
+  .toast.show{opacity:1;transform:none}
+  .toast.error{background:var(--red)}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN GATE ================= -->
+<section id="gate">
+  <header class="gate-head">
+    <h1>Campus Management System</h1>
+    <p>Integrated Classroom &amp; Maintenance Portal</p>
+  </header>
+
+  <div class="gate-wrap">
+    <div id="landing" class="cards">
+      <div class="role-card">
+        <div class="icon">🔐</div>
+        <h3>Admin / Management</h3>
+        <p>View all bookings and classrooms, allocate maintenance and teaching staff.</p>
+        <button class="btn" onclick="openLogin('admin')">Admin Login</button>
+      </div>
+      <div class="role-card">
+        <div class="icon">📅</div>
+        <h3>Booking and Query</h3>
+        <p>Class representatives book rooms for their class. Everyone can raise maintenance queries and track them.</p>
+        <button class="btn" onclick="openLogin('user')">Login</button>
+      </div>
+      <div class="role-card">
+        <div class="icon">🏫</div>
+        <h3>Classroom Information</h3>
+        <p>Students and staff search by department and date to find booked classrooms.</p>
+        <button class="btn" onclick="openLogin('info')">Login</button>
+      </div>
+    </div>
+
+    <div id="loginBox" class="login-box hidden">
+      <h2 id="loginTitle">Login</h2>
+
+      <div id="adminFields">
+        <label>Admin Username<input id="adminUser" placeholder="Enter admin username"></label>
+        <label style="margin-top:12px">Password<input id="adminPass" type="password" placeholder="Enter password"></label>
+      </div>
+
+      <div id="userFields" class="hidden">
+        <label>ID Number<input id="userId" placeholder="e.g. 22IT012"></label>
+        <label style="margin-top:12px">Password<input id="userPass" type="password" placeholder="Enter your password"></label>
+      </div>
+
+      <div id="infoFields" class="hidden">
+        <label>Choose Role
+          <select id="infoRole"><option value="Student">Student</option><option value="Staff">Staff</option></select>
+        </label>
+        <label style="margin-top:12px">ID Number<input id="infoId" placeholder="Enter your ID"></label>
+        <label style="margin-top:12px">Name<input id="infoName" placeholder="Enter your name"></label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="doLogin()">Login</button>
+        <button class="btn ghost" onclick="showLanding()">Back</button>
+      </div>
+      <p class="err" id="loginError"></p>
+      <p class="hint" id="loginHint"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APP (after login) ================= -->
+<div class="layout hidden" id="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">CM</div>
+      <div><strong>Campus CMS</strong><small>Classroom &amp; Maintenance</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <p id="sideUser"></p>
+      <button class="btn danger small" onclick="logout()">Logout</button>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <span class="who" id="who"></span>
+    </header>
+
+    <main class="content">
+
+      <!-- Dashboard -->
+      <section class="page" id="page-dashboard">
+        <div class="stats" id="dashStats"></div>
+        <div id="dashBody"></div>
+      </section>
+
+      <!-- Admin: all bookings -->
+      <section class="page" id="page-bookings">
+        <div class="panel">
+          <h2>All Booking Details <span class="muted" id="allBookCount"></span></h2>
+          <div id="allBookingTable"></div>
+        </div>
+      </section>
+
+      <!-- Classrooms / class availability (admin & representative) -->
+      <section class="page" id="page-availability">
+        <div class="filters">
+          <label>Date<input id="av-date" type="date"></label>
+          <label>Time Slot<select id="av-time" data-fill="startTimes"></select></label>
+          <input id="av-search" type="search" placeholder="Search room, department...">
+          <select id="av-building" data-fill="buildings" data-all="All Buildings"></select>
+          <select id="av-floor">
+            <option value="all">All Floors</option>
+            <option value="G">Ground Floor</option>
+            <option value="1">1st Floor</option>
+            <option value="2">2nd Floor</option>
+          </select>
+          <select id="av-dept" data-fill="depts" data-all="All Departments"></select>
+          <select id="av-fac">
+            <option value="all">All Facilities</option>
+            <option value="Smartboard">Smartboard</option>
+            <option value="Whiteboard">Whiteboard</option>
+          </select>
+          <select id="av-status">
+            <option value="all">All Status</option>
+            <option value="available">Available</option>
+            <option value="booked">Booked</option>
+            <option value="maintenance">Maintenance</option>
+          </select>
+        </div>
+        <div id="av-content"></div>
+      </section>
+
+      <!-- Admin: maintenance queries -->
+      <section class="page" id="page-maint">
+        <div class="panel">
+          <h2>Maintenance Queries</h2>
+          <div id="maintList"></div>
+        </div>
+      </section>
+
+      <!-- Admin: maintenance staff allocation -->
+      <section class="page" id="page-alloc">
+        <div class="stats" id="allocStats"></div>
+        <div class="panel">
+          <h2>Complaint Allocation <span class="muted">Assign a worker, priority and status to each complaint</span></h2>
+          <div class="table-wrap" id="allocTable"></div>
+        </div>
+      </section>
+
+      <!-- Admin: teaching staff allocation -->
+      <section class="page" id="page-teach">
+        <div class="stats" id="teachStats"></div>
+        <div class="panel">
+          <h2>Allocate Teaching Staff</h2>
+          <form id="taForm" class="form-grid">
+            <label>Department<select id="ta-dept" data-fill="depts"></select></label>
+            <label>Teaching Staff<select id="ta-staff" data-fill="teachStaff"></select></label>
+            <label>Subject<input id="ta-sub" placeholder="e.g. Data Structures"></label>
+            <label>Class / Section<input id="ta-cls" placeholder="e.g. II Year IT-A"></label>
+            <label>Day<select id="ta-day" data-fill="days"></select></label>
+            <label>Time Slot (2 hours)<select id="ta-time" data-fill="startTimes"></select></label>
+            <div class="wide"><button class="btn" type="submit">Allocate Staff</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Add Teaching Staff</h2>
+          <form id="tsForm" class="form-grid">
+            <label>Staff Name<input id="ts-name" placeholder="Full name" required></label>
+            <label>Staff ID<input id="ts-id" placeholder="e.g. T104" required></label>
+            <label>Department<select id="ts-dept" data-fill="depts"></select></label>
+            <div class="wide"><button class="btn" type="submit">Add Staff</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Department Summary</h2>
+          <div class="table-wrap" id="deptSummary"></div>
+        </div>
+        <div class="panel">
+          <h2>Teaching Allocations</h2>
+          <div id="allocTeachTable"></div>
+        </div>
+      </section>
+
+      <!-- Representative: book a room -->
+      <section class="page" id="page-book">
+        <div class="panel">
+          <h2>1. Class Representative Details</h2>
+          <div class="form-grid">
+            <label>Representative Name<input id="bk-name" readonly></label>
+            <label>Rep ID<input id="bk-roll" readonly></label>
+            <label>Department<input id="bk-dept" readonly></label>
+            <label>Class / Section<input id="bk-cls" readonly></label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>2. Booking Request</h2>
+          <div class="form-grid">
+            <label>Room Type
+              <select id="bk-type"><option>Classroom</option><option>Lab</option></select>
+            </label>
+            <label>Seats Required<input id="bk-seats" type="number" min="1" value="60"></label>
+            <label>Facility<select id="bk-fac" data-fill="facilities"></select></label>
+            <label>Date<input id="bk-date" type="date"></label>
+            <label>Start Time<select id="bk-start" data-fill="startTimes"></select></label>
+            <label>Duration<input value="2 hours" disabled></label>
+            <label class="wide">Purpose<input id="bk-purpose" placeholder="e.g. Lecture, Lab session, Timetable class"></label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>3. Availability for Your Request</h2>
+          <div id="bk-results"></div>
+        </div>
+
+        <div class="panel confirm" id="bk-confirmCard"></div>
+      </section>
+
+      <!-- Representative: my bookings -->
+      <section class="page" id="page-mybookings">
+        <div class="panel">
+          <h2>My Bookings</h2>
+          <div id="myBookingTable"></div>
+        </div>
+      </section>
+
+      <!-- Query: submit -->
+      <section class="page" id="page-submit">
+        <div class="panel">
+          <h2>Maintenance Query Form</h2>
+          <p class="muted">Submit your campus maintenance complaint. The room stays under maintenance until the complaint is completed.</p>
+          <form id="queryForm" class="form-grid" style="margin-top:14px">
+            <label>ID Number<input id="qId" readonly></label>
+            <label>Name<input id="qName" readonly></label>
+            <label>Role<input id="qRole" readonly></label>
+            <label>Department<input id="qDept" readonly></label>
+            <label>Room (Building &amp; Floor)<select id="qRoom" data-fill="queryRooms"></select></label>
+            <label>Query Category<select id="qCat" data-fill="categories"></select></label>
+            <label>Priority (assigned automatically)<input id="qPrio" readonly></label>
+            <label class="wide">Describe Your Query<textarea id="qDesc" placeholder="Explain the problem..." required></textarea></label>
+            <label class="wide">Upload Query Photo (max 1 MB)<input type="file" id="qPhoto" accept="image/*" required></label>
+            <div class="wide"><button class="btn" type="submit">Submit Query</button></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Query: my queries -->
+      <section class="page" id="page-myqueries">
+        <div class="panel">
+          <h2>My Submitted Queries</h2>
+          <div id="myQueryList"></div>
+        </div>
+      </section>
+
+      <!-- Classroom information (students & staff) -->
+      <section class="page" id="page-info">
+        <div class="panel">
+          <h2>Find Booked Classrooms</h2>
+          <div class="form-grid">
+            <label>Department<select id="in-dept" data-fill="depts" data-all="All Departments"></select></label>
+            <label>Date<input id="in-date" type="date"></label>
+          </div>
+          <p class="muted" style="margin-top:12px">Classrooms are booked by class representatives according to the timetable. Go to the building and floor shown on each card.</p>
+        </div>
+        <div id="in-results"></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ================= Master data =================
+  const BUILDINGS = [
+    { code: "RLHC", name: "RLHC Block",    type: "Classroom Block" },
+    { code: "LHC",  name: "LHC Block",     type: "Classroom Block" },
+    { code: "IT",   name: "IT Dept Block", type: "Lab Block" }
+  ];
+  const FLOORS = ["G", "1", "2"];
+  const FLOOR_LABEL = { G: "Ground Floor", "1": "1st Floor", "2": "2nd Floor" };
+  const DEPARTMENTS = ["IT", "AI/DS", "ECE", "AERO", "RPT", "E&I", "AUTO", "CT"];
+  const CLASS_ALLOC = {
+    RLHC: [["IT", 3], ["ECE", 6], ["AI/DS", 3], ["CT", 3]],
+    LHC:  [["IT", 3], ["CT", 3], ["AERO", 3], ["RPT", 2], ["AUTO", 2], ["E&I", 2]]
+  };
+  const CLASS_CAPACITY = { RLHC: 80, LHC: 70 };
+  const IT_LABS = [
+    { name: "PL Lab 1", floor: "G", capacity: 70 },
+    { name: "PL Lab 2", floor: "1", capacity: 85 },
+    { name: "PL Lab 3", floor: "1", capacity: 85 },
+    { name: "PL Lab 4", floor: "2", capacity: 85 },
+    { name: "PL Lab 5", floor: "2", capacity: 85 }
+  ];
+  const FACILITIES = ["Smartboard", "Whiteboard"];
+  const DUR = 120;
+  const START_TIMES = [540, 600, 660, 720, 780, 840, 900, 960];
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  const CATEGORIES = ["Electrical Problem", "Furniture Damage", "Water Supply", "Projector / Wi-Fi", "Cleaning Problem", "Other"];
+  const PRIORITY = {
+    "Electrical Problem": "High",
+    "Water Supply": "High",
+    "Cleaning Problem": "Medium",
+    "Projector / Wi-Fi": "Medium",
+    "Furniture Damage": "Low",
+    "Other": "Low"
+  };
+  const RANK = { High: 1, Medium: 2, Low: 3 };
+  const PRIORITIES = ["High", "Medium", "Low"];
+  const WORKERS = ["Ravi", "Kumar", "Arun", "Suresh"];
+  const QSTATUS = ["Under Process", "Likely to Complete", "Completed Successfully"];
+  const QCLASS = { "Under Process": "progress", "Likely to Complete": "likely", "Completed Successfully": "resolved" };
+
+  const ADMIN = { user: "admin", pass: "admin123" };
+
+  // One login for students, staff and representatives. Representatives also get booking.
+  const USERS = [
+    { id: "21IT045", password: "IT@4521",   name: "Arjun Kumar",  role: "Student", dept: "IT",  cls: "II Year IT-A",   isRep: true },
+    { id: "21EC017", password: "EC@1721",   name: "Priya S",      role: "Student", dept: "ECE", cls: "III Year ECE-B", isRep: true },
+    { id: "22IT012", password: "IT@2212",   name: "Vikram R",     role: "Student", dept: "IT",  cls: "II Year IT-B",   isRep: true },
+    { id: "21IT081", password: "IT@4581",   name: "Meena K",      role: "Student", dept: "IT",  cls: "II Year IT-A",   isRep: false },
+    { id: "STF101",  password: "Staff@101", name: "Dr. R. Kumar", role: "Staff",   dept: "CT",  cls: "",               isRep: false }
+  ];
+
+  // Teaching staff pool (admin manages)
+  let TEACH = [
+    { id: "T101", name: "Dr. R. Kumar",  dept: "CT"  },
+    { id: "T102", name: "Prof. S. Devi", dept: "IT"  },
+    { id: "T103", name: "Mr. A. Raj",    dept: "ECE" }
+  ];
+  let ALLOC = [
+    { id: "TA-1", staffId: "T102", staffName: "Prof. S. Devi", dept: "IT", subject: "Programming Lab",
+      cls: "II Year IT-A", day: "Monday", start: 540 }
+  ];
+  let taSeq = 1;
+
+  const ROLE_NAME = { admin: "Administrator", rep: "Class Representative", user: "Booking and Query", info: "Classroom Information" };
+  const LOGIN_TITLES = {
+    admin: "Admin / Management Login",
+    user: "Booking and Query Login",
+    info: "Classroom Information Login"
+  };
+  // [page key, sidebar label, page title]
+  const NAVS = {
+    admin: [
+      ["dashboard", "📊 Dashboard", "Dashboard"],
+      ["bookings", "📋 All Bookings", "All Booking Details"],
+      ["availability", "🏫 Classrooms", "Classrooms"],
+      ["maint", "🔧 Maintenance Queries", "Maintenance Queries"],
+      ["alloc", "👷 Maintenance Staff", "Maintenance Staff Allocation"],
+      ["teach", "🧑‍🏫 Teaching Staff", "Teaching Staff Allocation"]
+    ],
+    rep: [
+      ["dashboard", "📊 Dashboard", "Dashboard"],
+      ["book", "📅 Book a Room", "Book a Room"],
+      ["mybookings", "📋 My Bookings", "My Bookings"],
+      ["availability", "🗓️ Class Availability", "Class Availability"],
+      ["submit", "📝 Raise Query", "Query Addressing"],
+      ["myqueries", "📂 My Queries", "My Queries"]
+    ],
+    user: [
+      ["dashboard", "📊 Dashboard", "Dashboard"],
+      ["submit", "📝 Raise Query", "Query Addressing"],
+      ["myqueries", "📂 My Queries", "My Queries"]
+    ],
+    info: [
+      ["info", "🏫 Classroom Details", "Classroom Details"]
+    ]
+  };
+  const TODAY = new Date().toLocaleDateString("en-CA");
+
+  // ================= Helpers =================
+  const el = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g,
+    c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const bName = code => BUILDINGS.find(b => b.code === code).name;
+  const roomOf = id => ROOMS.find(r => r.id === id);
+  const fmt = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  const range = s => `${fmt(s)} – ${fmt(s + DUR)}`;
+  const overlap = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
+  const muted = msg => `<p class="muted">${esc(msg)}</p>`;
+  const warn = msg => `<div class="note warn">${esc(msg)}</div>`;
+  const pillPr = p => `<span class="pill pr-${p}">${p} priority</span>`;
+  const facOk = (room, fac) => !fac || fac === "all" || room.facility.includes(fac);
+  const statGrid = items => items.map(([l, v, c]) =>
+    `<div class="stat ${c || ""}"><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`).join("");
+  const readFile = file => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+
+  function toast(msg, type = "ok") {
+    const t = el("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (type === "error" ? " error" : "");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  // ================= Rooms =================
+  function buildRooms() {
+    const rooms = [];
+    Object.entries(CLASS_ALLOC).forEach(([code, alloc]) => {
+      const deptList = alloc.flatMap(([d, c]) => Array(c).fill(d));
+      let idx = 0;
+      FLOORS.forEach(f => {
+        for (let n = 1; n <= 5; n++) {
+          rooms.push({
+            id: `${code}-${f}0${n}`, building: code, buildingName: bName(code), floor: f,
+            type: "Classroom", capacity: CLASS_CAPACITY[code], department: deptList[idx],
+            facility: idx % 2 === 0 ? "Smartboard" : "Whiteboard"
+          });
+          idx++;
+        }
+      });
+    });
+    IT_LABS.forEach(l => rooms.push({
+      id: l.name, building: "IT", buildingName: bName("IT"), floor: l.floor,
+      type: "Lab", capacity: l.capacity, department: "IT", facility: "Lab PCs, Smartboard"
+    }));
+    return rooms;
+  }
+
+  // ================= In-memory sample data =================
+  let ROOMS = [];
+  let session = null;
+  let loginType = "";
+  let lastBooking = null;
+
+  let BOOKINGS = [
+    { id: "BK-1001", room: "RLHC-G01", date: TODAY, start: 540, dept: "IT",  cls: "II Year IT-A",   rep: "Arjun Kumar", roll: "21IT045", seats: 60, purpose: "Lecture",     bookedAt: "Sample data" },
+    { id: "BK-1002", room: "RLHC-101", date: TODAY, start: 660, dept: "ECE", cls: "III Year ECE-B", rep: "Priya S",     roll: "21EC017", seats: 70, purpose: "Tutorial",    bookedAt: "Sample data" },
+    { id: "BK-1003", room: "PL Lab 2", date: TODAY, start: 780, dept: "IT",  cls: "II Year IT-B",   rep: "Vikram R",    roll: "22IT012", seats: 80, purpose: "Lab session", bookedAt: "Sample data" }
+  ];
+  let bSeq = 1003;
+
+  let QUERIES = [
+    { id: "CMP1001", userId: "22IT012", name: "Vikram R", role: "Student", dept: "IT",
+      room: "PL Lab 4", category: "Projector / Wi-Fi", priority: "Medium",
+      description: "Projector is not switching on during the morning lab session.",
+      photo: null, status: "Under Process", worker: "Ravi", date: TODAY },
+    { id: "CMP1002", userId: "21IT081", name: "Meena K", role: "Student", dept: "IT",
+      room: "RLHC-G02", category: "Electrical Problem", priority: "High",
+      description: "Two tube lights flicker and one fan is not working.",
+      photo: null, status: "Likely to Complete", worker: "Kumar", date: TODAY }
+  ];
+  let qSeq = 1002;
+
+  // ================= Status logic =================
+  // A room is in maintenance while any of its complaints is not completed.
+  function statusFor(room, date, start, end) {
+    if (QUERIES.some(q => q.room === room.id && q.status !== "Completed Successfully"))
+      return { state: "maintenance" };
+    const b = BOOKINGS.find(x => x.room === room.id && x.date === date &&
+                                 overlap(x.start, x.start + DUR, start, end));
+    return b ? { state: "booked", by: b } : { state: "available" };
+  }
+  const myBookings = () => BOOKINGS.filter(b => session && b.roll === session.id);
+  const myQueries = () => QUERIES.filter(q => session && q.userId === session.id);
+  const navKey = () => session.type === "user" ? (session.isRep ? "rep" : "user") : session.type;
+
+  // ================= Login gate =================
+  function openLogin(type) {
+    loginType = type;
+    el("landing").classList.add("hidden");
+    el("loginBox").classList.remove("hidden");
+    el("loginTitle").textContent = LOGIN_TITLES[type];
+    el("adminFields").classList.toggle("hidden", type !== "admin");
+    el("userFields").classList.toggle("hidden", type !== "user");
+    el("infoFields").classList.toggle("hidden", type !== "info");
+    el("loginHint").innerHTML =
+      type === "admin" ? "Sample login: <b>admin</b> / <b>admin123</b>" :
+      type === "user"  ? "Representative (booking and query): <b>22IT012</b> / <b>IT@2212</b><br>Student (query only): <b>21IT081</b> / <b>IT@4581</b>" :
+      "Use your ID number and name, for example <b>21IT081</b> and <b>Meena K</b>.";
+    el("loginError").textContent = "";
+    ["adminUser", "adminPass", "userId", "userPass", "infoId", "infoName"].forEach(id => el(id).value = "");
+    window.scrollTo(0, 0);
+  }
+
+  function showLanding() {
+    el("loginBox").classList.add("hidden");
+    el("landing").classList.remove("hidden");
+  }
+
+    async function doLogin() {
+    const body = { type: loginType };
+    if (loginType === "admin") {
+      body.id = el("adminUser").value.trim();
+      body.password = el("adminPass").value;
+    } else if (loginType === "user") {
+      body.id = el("userId").value.trim();
+      body.password = el("userPass").value;
+    } else {
+      body.id = el("infoId").value.trim();
+      body.name = el("infoName").value.trim();
+      body.role = el("infoRole").value;
+    }
+
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        el("loginError").textContent = data.message;
+        return;
+      }
+      session = data.session;
+      el("loginError").textContent = "";
+      enterApp();
+    } catch (err) {
+      el("loginError").textContent = "Cannot reach the server. Is node server.js running?";
+    }
+  }
+    // ================= Load data from the server =================
+  const toMinutes = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const fromMinutes = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+  async function loadData() {
+    try {
+      const rooms = await (await fetch("/api/rooms")).json();
+      ROOMS = rooms.map(r => ({
+        id: r.id, building: r.building,
+        buildingName: (BUILDINGS.find(b => b.code === r.building) || { name: r.building }).name,
+        floor: r.floor, type: r.type, capacity: r.capacity,
+        department: r.department, facility: r.facility || ""
+      }));
+
+      const bookings = await (await fetch("/api/bookings")).json();
+      BOOKINGS = bookings.map(b => {
+        const room = ROOMS.find(x => x.id === b.room);
+        return {
+          id: "BK-" + b.id, room: b.room, date: b.date,
+          start: toMinutes(b.start_time),
+          dept: b.dept || "", cls: b.cls || "", rep: b.rep, roll: b.roll,
+          seats: room ? room.capacity : 0,
+          purpose: b.purpose || "", bookedAt: "Saved in database"
+        };
+      });
+    } catch (err) {
+      toast("Could not load data from the server. Is node server.js running?", "error");
+    }
+  }
+  async function saveBooking(roomId, dateStr, startMin, purpose) {
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roll: session.id,
+          room: roomId,
+          date: dateStr,
+          start: fromMinutes(startMin),
+          purpose: purpose || ""
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.message, "error");
+        return false;
+      }
+      toast(data.message, "success");
+      await loadData();
+      return true;
+    } catch (err) {
+      toast("Cannot reach the server. Is node server.js running?", "error");
+      return false;
+    }
+  }
+    const STATUS_TO_DB = { "Under Process": "Pending", "Likely to Complete": "In Progress", "Completed Successfully": "Resolved" };
+  const STATUS_FROM_DB = { "Pending": "Under Process", "In Progress": "Likely to Complete", "Resolved": "Completed Successfully" };
+
+  async function loadComplaints() {
+    try {
+      const list = await (await fetch("/api/complaints")).json();
+      QUERIES = list.map(c => ({
+        id: "CMP" + c.id, userId: c.roll || "", name: c.rep || "", role: "Student",
+        dept: "", room: c.room || "", category: c.category || "",
+        priority: c.priority, description: c.description, photo: null,
+        status: STATUS_FROM_DB[c.status] || "Under Process",
+        worker: c.worker || "", date: (c.created_at || "").slice(0, 10)
+      }));
+    } catch (err) {
+      toast("Could not load complaints from the server.", "error");
+    }
+  }
+    async function loadTeaching() {
+    try {
+      const staff = await (await fetch("/api/teaching-staff")).json();
+      TEACH = staff.map(s => ({ id: s.staff_id, name: s.name, dept: s.department }));
+      const allocs = await (await fetch("/api/allocations")).json();
+      ALLOC = allocs.map(a => ({
+        id: "TA-" + a.id, staffId: a.staff_id, staffName: a.staff_name,
+        dept: a.dept, subject: a.subject, cls: a.cls, day: a.day,
+        start: toMinutes(a.start_time)
+      }));
+    } catch (err) {
+      toast("Could not load teaching data from the server.", "error");
+    }
+  }
+
+  async function enterApp() {
+    await loadData();
+        await loadComplaints();
+            await loadTeaching();
+    el("gate").classList.add("hidden");
+    el("app").classList.remove("hidden");
+    el("who").textContent = `${session.name} · ${ROLE_NAME[navKey()]}`;
+    el("sideUser").textContent = `Signed in as ${session.name} (${session.id})`;
+    renderNav();
+    renderAll();
+    showPage(NAVS[navKey()][0][0]);
+  }
+ 
+
+  function logout() {
+    session = null;
+    lastBooking = null;
+    el("app").classList.add("hidden");
+    el("gate").classList.remove("hidden");
+    closeSidebar();
+    showLanding();
+    window.scrollTo(0, 0);
+  }
+
+  // ================= Navigation =================
+  function renderNav() {
+    el("nav").innerHTML = NAVS[navKey()]
+      .map(([key, label]) => `<button class="nav-link" data-page="${key}">${label}</button>`).join("");
+  }
+
+  function showPage(name) {
+    const item = NAVS[navKey()].find(n => n[0] === name);
+    if (!item) return;
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + name));
+    document.querySelectorAll(".nav-link").forEach(a => a.classList.toggle("active", a.dataset.page === name));
+    el("pageTitle").textContent = item[2];
+    closeSidebar();
+    window.scrollTo(0, 0);
+  }
+  function openSidebar() { el("sidebar").classList.add("open"); el("overlay").classList.add("show"); }
+  function closeSidebar() { el("sidebar").classList.remove("open"); el("overlay").classList.remove("show"); }
+
+  // ================= Select filling (keeps current selection) =================
+  function fillSelects() {
+    document.querySelectorAll("select[data-fill]").forEach(sel => {
+      const prev = sel.value;
+      const type = sel.dataset.fill;
+      let opts = [];
+      if (type === "buildings")  opts = BUILDINGS.map(b => [b.code, b.name]);
+      if (type === "depts")      opts = DEPARTMENTS.map(d => [d, d]);
+      if (type === "startTimes") opts = START_TIMES.map(s => [String(s), range(s)]);
+      if (type === "categories") opts = CATEGORIES.map(c => [c, c]);
+      if (type === "facilities") opts = [["all", "Any facility"], ...FACILITIES.map(f => [f, f])];
+      if (type === "days")       opts = DAYS.map(d => [d, d]);
+      if (type === "teachStaff") opts = TEACH.map(s => [s.id, `${s.name} · ${s.dept}`]);
+      if (type === "queryRooms") opts = ROOMS.map(r => [r.id, `${r.id} · ${r.buildingName} · ${FLOOR_LABEL[r.floor]}`]);
+      if (sel.dataset.all) opts = [["all", sel.dataset.all], ...opts];
+      sel.innerHTML = opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    });
+  }
+
+  // ================= Shared renderers =================
+  function bookingTable(list, withAction) {
+    return `<div class="table-wrap"><table>
+      <thead><tr>
+        <th>ID</th><th>Room</th><th>Building</th><th>Floor</th><th>Facility</th><th>Date</th>
+        <th>Time</th><th>Dept</th><th>Class</th><th>Representative</th><th>Purpose</th>${withAction ? "<th></th>" : ""}
+      </tr></thead>
+      <tbody>${list.map(b => {
+        const r = roomOf(b.room);
+        return `<tr>
+          <td>${esc(b.id)}</td><td><strong>${esc(b.room)}</strong></td>
+          <td>${esc(r.buildingName)}</td><td>${FLOOR_LABEL[r.floor]}</td><td>${esc(r.facility)}</td>
+          <td>${esc(b.date)}</td><td>${range(b.start)}</td><td>${esc(b.dept)}</td><td>${esc(b.cls)}</td>
+          <td>${esc(b.rep)} <span class="muted">(${esc(b.roll)})</span></td><td>${esc(b.purpose || "-")}</td>
+          ${withAction ? `<td><button class="btn small danger" data-action="cancel" data-id="${esc(b.id)}">Cancel</button></td>` : ""}
+        </tr>`;
+      }).join("")}</tbody></table></div>`;
+  }
+
+  function detailCard(b) {
+    const r = roomOf(b.room);
+    return `<div class="kv">
+      <div><span>Room</span><strong>${esc(r.id)}</strong></div>
+      <div><span>Building &amp; Floor</span><strong>${esc(r.buildingName)} · ${FLOOR_LABEL[r.floor]}</strong></div>
+      <div><span>Facility</span><strong>${esc(r.facility)}</strong></div>
+      <div><span>Capacity</span><strong>${r.capacity} seats (requested ${b.seats})</strong></div>
+      <div><span>Date</span><strong>${esc(b.date)}</strong></div>
+      <div><span>Time</span><strong>${range(b.start)} (2 hours)</strong></div>
+      <div><span>Department</span><strong>${esc(b.dept)}</strong></div>
+      <div><span>Class</span><strong>${esc(b.cls)}</strong></div>
+      <div><span>Class Representative</span><strong>${esc(b.rep)} (${esc(b.roll)})</strong></div>
+      <div><span>Purpose</span><strong>${esc(b.purpose || "-")}</strong></div>
+      <div><span>Booked On</span><strong>${esc(b.bookedAt)}</strong></div>
+    </div>`;
+  }
+
+  function buildingTable() {
+    const today = r => statusFor(r, TODAY, 0, 1440).state;
+    return `<div class="table-wrap"><table>
+      <thead><tr><th>Building</th><th>Type</th><th>Rooms</th><th>Seats</th><th>Booked Today</th><th>Maintenance</th></tr></thead>
+      <tbody>${BUILDINGS.map(b => {
+        const rs = ROOMS.filter(r => r.building === b.code);
+        return `<tr><td><strong>${esc(b.name)}</strong></td><td>${esc(b.type)}</td><td>${rs.length}</td>
+          <td>${rs.reduce((s, r) => s + r.capacity, 0)}</td>
+          <td>${rs.filter(r => today(r) === "booked").length}</td>
+          <td>${rs.filter(r => today(r) === "maintenance").length}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  }
+
+  // Complaint card with status tracker, priority, worker and all details
+  function queryCard(q, admin) {
+    const r = roomOf(q.room);
+    const reached = { "Under Process": 1, "Likely to Complete": 2, "Completed Successfully": 3 }[q.status] || 0;
+    const steps = ["Submitted", "Under Process", "Likely to Complete", "Completed"];
+    return `<div class="item">
+      <div class="query-head">
+        <div>
+          <h3>${esc(q.id)} · ${esc(q.category)}</h3>
+          <div class="meta">Complained on ${esc(q.date)}</div>
+        </div>
+        <div class="pills">
+          <span class="pill ${QCLASS[q.status]}">${esc(q.status)}</span>
+          ${pillPr(q.priority)}
+        </div>
+      </div>
+      <div class="track">${steps.map((s, i) => `<span class="step ${i <= reached ? "done" : ""}">${s}</span>`).join("")}</div>
+      <div class="kv">
+        <div><span>Complaint Date</span><strong>${esc(q.date)}</strong></div>
+        <div><span>Building</span><strong>${esc(r ? r.buildingName : "-")}</strong></div>
+        <div><span>Floor</span><strong>${r ? FLOOR_LABEL[r.floor] : "-"}</strong></div>
+        <div><span>Room</span><strong>${esc(q.room)}</strong></div>
+        <div><span>Department</span><strong>${esc(q.dept)}</strong></div>
+        <div><span>Category</span><strong>${esc(q.category)}</strong></div>
+        <div><span>Priority</span><strong>${esc(q.priority)}</strong></div>
+        <div><span>Assigned Worker</span><strong>${esc(q.worker || "Not assigned yet")}</strong></div>
+        ${admin ? `<div><span>Submitted By</span><strong>${esc(q.name)} (${esc(q.userId)})</strong></div>
+                   <div><span>Role</span><strong>${esc(q.role)}</strong></div>` : ""}
+      </div>
+      <p style="margin-top:12px"><b>Description:</b> ${esc(q.description)}</p>
+      ${q.photo ? `<img class="qimg" src="${q.photo}" alt="Query photo">` : `<p class="muted">No photo attached.</p>`}
+    </div>`;
+  }
+
+  // ================= Dashboard =================
+  function renderDashboard() {
+    if (!session || session.type === "info") return;
+    const seats = ROOMS.reduce((s, r) => s + r.capacity, 0);
+
+    if (session.type === "admin") {
+      const today = r => statusFor(r, TODAY, 0, 1440).state;
+      el("dashStats").innerHTML = statGrid([
+        ["Total Rooms", ROOMS.length, ""],
+        ["Total Seats", seats, ""],
+        ["Booked Today", ROOMS.filter(r => today(r) === "booked").length, "red"],
+        ["Under Maintenance", ROOMS.filter(r => today(r) === "maintenance").length, "amber"],
+        ["Total Bookings", BOOKINGS.length, "green"],
+        ["Open Queries", QUERIES.filter(q => q.status !== "Completed Successfully").length, "amber"],
+        ["Teaching Staff", TEACH.length, ""],
+        ["Teaching Allocations", ALLOC.length, "green"]
+      ]);
+      el("dashBody").innerHTML = `<div class="panel"><h2>Building Summary</h2>${buildingTable()}</div>`;
+      return;
+    }
+
+    const mine = myQueries();
+    const c = s => mine.filter(q => q.status === s).length;
+
+    if (session.isRep) {
+      const bks = myBookings();
+      el("dashStats").innerHTML = statGrid([
+        ["My Bookings", bks.length, "green"],
+        ["Rooms for " + session.dept, ROOMS.filter(r => r.department === session.dept).length, ""],
+        ["Booked Today (" + session.dept + ")", BOOKINGS.filter(b => b.date === TODAY && b.dept === session.dept).length, "red"],
+        ["My Open Queries", mine.filter(q => q.status !== "Completed Successfully").length, "amber"]
+      ]);
+      el("dashBody").innerHTML = `<div class="panel"><h2>Your Bookings</h2>${bks.length
+        ? bookingTable([...bks].reverse(), false)
+        : muted("No bookings yet. Open Book a Room to reserve a class.")}</div>`;
+    } else {
+      el("dashStats").innerHTML = statGrid([
+        ["My Queries", mine.length, ""],
+        ["Under Process", c("Under Process"), "amber"],
+        ["Likely to Complete", c("Likely to Complete"), ""],
+        ["Completed", c("Completed Successfully"), "green"]
+      ]);
+      el("dashBody").innerHTML = `<div class="panel"><h2>Your Recent Queries</h2>${mine.length
+        ? mine.slice(-3).reverse().map(q => queryCard(q, false)).join("")
+        : muted("No queries yet. Open Query Addressing to report a problem.")}</div>`;
+    }
+  }
+
+  // ================= Representative: booking =================
+  function renderBookingPage() {
+    if (!session || !session.isRep) return;
+    el("bk-name").value = session.name;
+    el("bk-roll").value = session.id;
+    el("bk-dept").value = session.dept;
+    el("bk-cls").value = session.cls;
+  }
+
+  function renderBookingResults() {
+    if (!session || !session.isRep) return;
+    const box = el("bk-results");
+    const seats = parseInt(el("bk-seats").value, 10) || 0;
+    const date = el("bk-date").value;
+    const type = el("bk-type").value;
+    const fac = el("bk-fac").value;
+    const start = parseInt(el("bk-start").value, 10);
+    const dept = session.dept;
+
+    if (!seats || !date) {
+      box.innerHTML = muted("Enter the seats required and a date to see the allotted rooms.");
+      return;
+    }
+
+    const pool = ROOMS.filter(r => r.type === type && r.department === dept);
+    if (!pool.length) {
+      box.innerHTML = warn(`${dept} has no ${type.toLowerCase()}s allotted.` +
+        (type === "Lab" ? " Labs are allotted only to the IT department." : ""));
+      return;
+    }
+
+    const facText = fac === "all" ? "" : fac + " ";
+    const byFac = pool.filter(r => facOk(r, fac));
+    if (!byFac.length) {
+      box.innerHTML = warn(`No ${dept} ${type.toLowerCase()} has a ${facText.trim()} facility. Choose another facility.`);
+      return;
+    }
+
+    const fit = byFac.filter(r => r.capacity >= seats);
+    if (!fit.length) {
+      const top = byFac.reduce((a, b) => (b.capacity > a.capacity ? b : a));
+      box.innerHTML = warn(`No ${dept} ${type.toLowerCase()} ${facText ? "with a " + facText.trim() + " " : ""}` +
+        `has ${seats} or more seats. The largest is ${top.id} with ${top.capacity} seats.` +
+        (dept === "IT" && type === "Classroom" ? " Try the Lab option, IT labs seat 70 to 85." : ""));
+      return;
+    }
+
+    fit.sort((a, b) =>
+      BUILDINGS.findIndex(x => x.code === a.building) - BUILDINGS.findIndex(x => x.code === b.building) ||
+      FLOORS.indexOf(a.floor) - FLOORS.indexOf(b.floor) ||
+      a.id.localeCompare(b.id));
+
+    const free = fit.filter(r => statusFor(r, date, start, start + DUR).state === "available").length;
+
+    const rows = fit.map(r => {
+      const st = statusFor(r, date, start, start + DUR);
+      let details, action;
+      if (st.state === "booked") {
+        const b = st.by;
+        details = `${range(b.start)} · ${b.cls} · ${b.rep}`;
+        action = `<span class="muted">Not available</span>`;
+      } else if (st.state === "maintenance") {
+        details = "Under maintenance";
+        action = `<span class="muted">Not available</span>`;
+      } else {
+        details = `Free for ${range(start)}`;
+        action = `<button class="btn small" data-action="book" data-room="${esc(r.id)}">Book this room</button>`;
+      }
+      return `<tr>
+        <td><strong>${esc(r.id)}</strong></td><td>${esc(r.buildingName)}</td><td>${FLOOR_LABEL[r.floor]}</td>
+        <td>${esc(r.facility)}</td><td>${r.capacity}</td>
+        <td><span class="pill ${st.state}">${cap(st.state)}</span></td>
+        <td>${esc(details)}</td><td>${action}</td></tr>`;
+    }).join("");
+
+    box.innerHTML = `
+      <p class="summary"><strong>${free}</strong> of ${fit.length} suitable ${type.toLowerCase()}(s) are free for
+        <strong>${esc(date)}</strong>, <strong>${range(start)}</strong>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Room</th><th>Building</th><th>Floor</th><th>Facility</th><th>Seats</th><th>Status</th><th>Details</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>`;
+  }
+
+  function renderConfirm() {
+    if (!session || !session.isRep) return;
+    const box = el("bk-confirmCard");
+    if (!lastBooking) {
+      box.innerHTML = `<h2>Booking Details</h2>${muted("Your confirmed booking will appear here after you book a room.")}`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="confirm-head">
+        <h2>Booking Confirmed</h2>
+        <span class="pill available">${esc(lastBooking.id)}</span>
+      </div>
+      ${detailCard(lastBooking)}`;
+  }
+
+  async function bookRoom(roomId) {
+    if (!session || !session.isRep) return toast("Only class representatives can book rooms.", "error");
+
+    const seats = parseInt(el("bk-seats").value, 10) || 0;
+    const date = el("bk-date").value;
+    const start = parseInt(el("bk-start").value, 10);
+    const purpose = el("bk-purpose").value.trim();
+
+    if (!seats || !date) return toast("Enter seats and date.", "error");
+    if (date < TODAY) return toast("Date cannot be in the past.", "error");
+
+    const r = roomOf(roomId);
+    if (!r) return toast("Room not found.", "error");
+    if (r.department !== session.dept) return toast(`${r.id} is not allotted to ${session.dept}.`, "error");
+    if (r.capacity < seats) return toast(`${r.id} seats only ${r.capacity}.`, "error");
+    if (statusFor(r, date, start, start + DUR).state !== "available")
+      return toast(`${r.id} is not available for that slot.`, "error");
+
+        const ok = await saveBooking(r.id, date, start, el("bk-purpose").value);
+    if (!ok) return;
+    renderAll();
+    lastBooking = BOOKINGS.find(x => x.room === r.id && x.date === date && x.start === start) || null;
+    el("bk-purpose").value = "";
+    el("bk-confirmCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    toast(`${r.id} booked for ${range(start)}.`, "success");
+  }
+
+    async function cancelBooking(id) {
+    const b = BOOKINGS.find(x => x.id === id);
+    if (!b || !session) return;
+    if (session.type !== "admin" && b.roll !== session.id)
+      return toast("You can only cancel your own bookings.", "error");
+    const res = await fetch("/api/bookings/" + id.replace("BK-", ""), { method: "DELETE" });
+    const data = await res.json();
+    if (!res.ok) return toast(data.message, "error");
+    if (lastBooking && lastBooking.id === id) lastBooking = null;
+    await loadData();
+    renderAll();
+    toast(`Booking ${id} cancelled.`);
+  }
+
+  // Admin: all booking details. Representative: my bookings.
+  function renderBookings() {
+    if (!session) return;
+    el("allBookCount").textContent = `(${BOOKINGS.length})`;
+    el("allBookingTable").innerHTML = BOOKINGS.length
+      ? bookingTable([...BOOKINGS].reverse(), true)
+      : muted("No bookings yet.");
+    const mine = myBookings();
+    el("myBookingTable").innerHTML = mine.length
+      ? bookingTable([...mine].reverse(), true)
+      : muted("You have no bookings yet. Use Book a Room to reserve a class.");
+  }
+
+  // ================= Class availability / Classrooms =================
+  function roomCard(r, st, start) {
+    let timing;
+    if (st.state === "booked") timing = `${range(st.by.start)} · ${st.by.cls} (${st.by.rep})`;
+    else if (st.state === "maintenance") timing = "Under maintenance";
+    else timing = `Free · ${range(start)}`;
+    return `
+      <article class="room ${st.state}">
+        <div class="room-head">
+          <span class="room-no">${esc(r.id)}</span>
+          <span class="pill ${st.state}">${cap(st.state)}</span>
+        </div>
+        <p class="sub">${esc(r.type)} · ${FLOOR_LABEL[r.floor]}</p>
+        <dl>
+          <dt>Capacity</dt><dd>${r.capacity} seats</dd>
+          <dt>Facility</dt><dd>${esc(r.facility)}</dd>
+          <dt>Department</dt><dd>${esc(r.department)}</dd>
+          <dt>Timing</dt><dd>${esc(timing)}</dd>
+        </dl>
+      </article>`;
+  }
+
+  function renderAvailability() {
+    if (!session) return;
+    const date = el("av-date").value || TODAY;
+    const start = parseInt(el("av-time").value, 10);
+    const q = el("av-search").value.trim().toLowerCase();
+    const b = el("av-building").value, f = el("av-floor").value;
+    const d = el("av-dept").value, fac = el("av-fac").value, s = el("av-status").value;
+
+    const items = ROOMS.map(r => ({ r, st: statusFor(r, date, start, start + DUR) }))
+      .filter(({ r, st }) =>
+        (!q || [r.id, r.department, r.buildingName, r.type, r.facility, FLOOR_LABEL[r.floor]]
+                .join(" ").toLowerCase().includes(q)) &&
+        (b === "all" || r.building === b) &&
+        (f === "all" || r.floor === f) &&
+        (d === "all" || r.department === d) &&
+        (fac === "all" || r.facility.includes(fac)) &&
+        (s === "all" || st.state === s));
+
+    if (!items.length) {
+      el("av-content").innerHTML = `<div class="empty">No classrooms match your filters.</div>`;
+      return;
+    }
+
+    let html = "";
+    BUILDINGS.forEach(bl => {
+      const br = items.filter(({ r }) => r.building === bl.code);
+      if (!br.length) return;
+      html += `<section class="building">
+        <h2>${esc(bl.name)} <span class="tag">${esc(bl.type)}</span>
+        <span class="count">${br.length} room(s) · ${range(start)} on ${esc(date)}</span></h2>`;
+      FLOORS.forEach(fl => {
+        const fr = br.filter(({ r }) => r.floor === fl);
+        if (!fr.length) return;
+        html += `<div class="floor"><h3>${FLOOR_LABEL[fl]}</h3>
+                 <div class="grid">${fr.map(({ r, st }) => roomCard(r, st, start)).join("")}</div></div>`;
+      });
+      html += `</section>`;
+    });
+    el("av-content").innerHTML = html;
+  }
+
+  // ================= Student / staff: classroom details =================
+  function renderInfo() {
+    if (!session || session.type !== "info") return;
+    const dept = el("in-dept").value;
+    const date = el("in-date").value || TODAY;
+    const label = dept === "all" ? "all departments" : dept;
+
+    const list = BOOKINGS
+      .filter(b => b.date === date && (dept === "all" || b.dept === dept))
+      .sort((a, b) => a.start - b.start || a.room.localeCompare(b.room));
+
+    if (!list.length) {
+      el("in-results").innerHTML = `<div class="empty">No classrooms are booked for ${esc(label)} on ${esc(date)}.</div>`;
+      return;
+    }
+
+    el("in-results").innerHTML = `<div class="panel">
+      <h2>Booked Classrooms <span class="muted">${list.length} booking(s) · ${esc(label)} · ${esc(date)}</span></h2>
+      <div class="grid">${list.map(b => {
+        const r = roomOf(b.room);
+        return `<article class="room booked">
+          <div class="room-head">
+            <span class="room-no">${esc(r.id)}</span>
+            <span class="pill booked">Booked</span>
+          </div>
+          <p class="sub">${esc(r.buildingName)} · ${FLOOR_LABEL[r.floor]}</p>
+          <dl>
+            <dt>Time</dt><dd>${range(b.start)}</dd>
+            <dt>Class</dt><dd>${esc(b.cls)}</dd>
+            <dt>Department</dt><dd>${esc(b.dept)}</dd>
+            <dt>Facility</dt><dd>${esc(r.facility)}</dd>
+            <dt>Capacity</dt><dd>${r.capacity} seats</dd>
+            <dt>Representative</dt><dd>${esc(b.rep)}</dd>
+            <dt>Purpose</dt><dd>${esc(b.purpose || "-")}</dd>
+          </dl>
+        </article>`;
+      }).join("")}</div>
+    </div>`;
+  }
+
+  // ================= Query addressing =================
+  function renderSubmit() {
+    if (!session || session.type === "info") return;
+    el("qId").value = session.id;
+    el("qName").value = session.name;
+    el("qRole").value = session.role;
+    el("qDept").value = session.dept || "";
+    el("qPrio").value = PRIORITY[el("qCat").value] || "";
+  }
+
+  function renderMyQueries() {
+    if (!session || session.type === "info") return;
+    const mine = myQueries();
+    el("myQueryList").innerHTML = mine.length
+      ? [...mine].reverse().map(q => queryCard(q, false)).join("")
+      : muted("No queries submitted yet.");
+  }
+
+  // Admin: maintenance queries with full details
+  function renderMaint() {
+    if (!session || session.type !== "admin") return;
+    el("maintList").innerHTML = QUERIES.length
+      ? [...QUERIES].reverse().map(q => queryCard(q, true)).join("")
+      : muted("No queries received yet.");
+  }
+
+  // Admin: maintenance staff allocation
+  function renderAlloc() {
+    if (!session || session.type !== "admin") return;
+    const c = s => QUERIES.filter(q => q.status === s).length;
+    el("allocStats").innerHTML = statGrid([
+      ["Total", QUERIES.length, ""],
+      ["Pending", c("Under Process"), "amber"],
+      ["In Progress", c("Likely to Complete"), ""],
+      ["Resolved", c("Completed Successfully"), "green"]
+    ]);
+
+    const rows = [...QUERIES].sort((a, b) => RANK[a.priority] - RANK[b.priority] || a.id.localeCompare(b.id));
+    el("allocTable").innerHTML = rows.length ? `<div class="table-wrap"><table>
+      <thead><tr><th>Complaint</th><th>Room</th><th>Priority</th><th>Worker</th><th>Status</th><th></th></tr></thead>
+      <tbody>${rows.map(q => {
+        const r = roomOf(q.room);
+        return `<tr>
+          <td class="alloc-cell"><strong>${esc(q.id)}</strong><small>${esc(q.category)}</small></td>
+          <td class="alloc-cell">${esc(q.room)}<small>${esc(r ? r.buildingName : "")}</small></td>
+          <td><select id="pr-${esc(q.id)}">
+            ${PRIORITIES.map(p => `<option ${p === q.priority ? "selected" : ""}>${p}</option>`).join("")}
+          </select></td>
+          <td><select id="wk-${esc(q.id)}">
+            <option value="">Not assigned</option>
+            ${WORKERS.map(w => `<option ${w === q.worker ? "selected" : ""}>${w}</option>`).join("")}
+          </select></td>
+          <td><select id="st-${esc(q.id)}">
+            ${QSTATUS.map(s => `<option ${s === q.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select></td>
+          <td><button class="btn small" data-action="alloc" data-id="${esc(q.id)}">Save</button></td>
+        </tr>`;
+      }).join("")}</tbody></table></div>`
+      : muted("No complaints to allocate.");
+  }
+
+  function saveAllocation(id) {
+      async function saveAllocation(id) {
+    const q = QUERIES.find(x => x.id === id);
+    if (!q) return;
+    const res = await fetch("/api/complaints/" + id.replace("CMP", ""), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        priority: el("pr-" + id).value,
+        worker: el("wk-" + id).value,
+        status: STATUS_TO_DB[el("st-" + id).value]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.message, "error");
+    await loadComplaints();
+    renderAll();
+    toast(`${id} saved.`);
+  }
+  }
+
+  // ================= Admin: teaching staff allocation =================
+  function renderTeach() {
+    if (!session || session.type !== "admin") return;
+    const allocatedIds = new Set(ALLOC.map(a => a.staffId));
+
+    el("teachStats").innerHTML = statGrid([
+      ["Teaching Staff", TEACH.length, ""],
+      ["Allocations", ALLOC.length, "green"],
+      ["Staff Not Allocated", TEACH.filter(s => !allocatedIds.has(s.id)).length, "amber"],
+      ["Departments Covered", new Set(ALLOC.map(a => a.dept)).size, ""]
+    ]);
+
+    el("deptSummary").innerHTML = `<table>
+      <thead><tr><th>Department</th><th>Teaching Staff</th><th>Classes Allotted</th></tr></thead>
+      <tbody>${DEPARTMENTS.map(d => `<tr>
+        <td><strong>${esc(d)}</strong></td>
+        <td>${TEACH.filter(s => s.dept === d).length}</td>
+        <td>${ALLOC.filter(a => a.dept === d).length}</td>
+      </tr>`).join("")}</tbody></table>`;
+
+    const rows = [...ALLOC].sort((a, b) =>
+      a.dept.localeCompare(b.dept) || DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || a.start - b.start);
+    el("allocTeachTable").innerHTML = rows.length ? `<div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>Department</th><th>Teaching Staff</th><th>Subject</th><th>Class</th><th>Day</th><th>Time</th><th></th></tr></thead>
+      <tbody>${rows.map(a => `<tr>
+        <td>${esc(a.id)}</td><td>${esc(a.dept)}</td><td><strong>${esc(a.staffName)}</strong></td>
+        <td>${esc(a.subject)}</td><td>${esc(a.cls)}</td><td>${esc(a.day)}</td><td>${range(a.start)}</td>
+        <td><button class="btn small danger" data-action="remove-teach" data-id="${esc(a.id)}">Remove</button></td>
+      </tr>`).join("")}</tbody></table></div>`
+      : muted("No teaching staff allocated yet.");
+  }
+
+    el("taForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const res = await fetch("/api/allocations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        staffId: el("ta-staff").value,
+        dept: el("ta-dept").value,
+        subject: el("ta-sub").value.trim(),
+        cls: el("ta-cls").value.trim(),
+        day: el("ta-day").value,
+        start: fromMinutes(parseInt(el("ta-time").value, 10))
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.message, "error");
+    e.target.reset();
+    await loadTeaching();
+    renderAll();
+    toast(data.message);
+  });
+
+    el("tsForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const res = await fetch("/api/teaching-staff", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: el("ts-name").value,
+        staffId: el("ts-id").value,
+        dept: el("ts-dept").value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.message, "error");
+    e.target.reset();
+    await loadTeaching();
+    renderAll();
+    toast(data.message);
+  });
+
+    async function removeTeach(id) {
+    await fetch("/api/allocations/" + id.replace("TA-", ""), { method: "DELETE" });
+    await loadTeaching();
+    renderAll();
+    toast("Teaching allocation removed.");
+  }
+
+  // ================= Render all =================
+  function renderAll() {
+    if (!session) return;
+    fillSelects();
+    renderDashboard();
+    renderBookingPage();
+    renderBookingResults();
+    renderConfirm();
+    renderBookings();
+    renderAvailability();
+    renderMaint();
+    renderAlloc();
+    renderTeach();
+    renderSubmit();
+    renderMyQueries();
+    renderInfo();
+  }
+
+  // ================= Event wiring =================
+  el("nav").addEventListener("click", e => {
+    const btn = e.target.closest(".nav-link");
+    if (btn) showPage(btn.dataset.page);
+  });
+  el("menuBtn").addEventListener("click", openSidebar);
+  el("overlay").addEventListener("click", closeSidebar);
+
+  // Representative booking inputs refresh results live
+  ["bk-type", "bk-seats", "bk-fac", "bk-date", "bk-start"].forEach(id =>
+    el(id).addEventListener("input", renderBookingResults));
+
+  // Availability filters
+  ["av-date", "av-time", "av-search", "av-building", "av-floor", "av-dept", "av-fac", "av-status"].forEach(id =>
+    el(id).addEventListener("input", renderAvailability));
+
+  // Student / staff classroom finder
+  ["in-dept", "in-date"].forEach(id => el(id).addEventListener("input", renderInfo));
+
+  // Priority preview in the query form
+  el("qCat").addEventListener("input", () => {
+    el("qPrio").value = PRIORITY[el("qCat").value] || "";
+  });
+
+  // Query submission with photo
+  el("queryForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const file = el("qPhoto").files[0];
+    if (!file || !file.type.startsWith("image/")) return toast("Please upload a valid image.", "error");
+    if (file.size > 1024 * 1024) return toast("Please select an image smaller than 1 MB.", "error");
+    if (!el("qDesc").value.trim()) return toast("Describe your query.", "error");
+
+    const photo = await readFile(file);
+    const category = el("qCat").value;
+    const q = {
+      id: "CMP" + (++qSeq), userId: session.id, name: session.name, role: session.role,
+      dept: session.dept || "", room: el("qRoom").value, category,
+      priority: PRIORITY[category] || "Low",
+      description: el("qDesc").value.trim(), photo,
+      status: "Under Process", worker: "", date: TODAY
+    };
+        const res = await fetch("/api/complaints", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roll: session.id, room: q.room, description: q.description,
+        category, priority: q.priority
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.message, "error");
+    e.target.reset();
+    await loadComplaints();
+    renderAll();
+    toast(`Query CMP${data.id} submitted. Priority: ${q.priority}.`);
+  });
+
+  // Delegated buttons
+  document.addEventListener("click", e => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const act = btn.dataset.action;
+    if (act === "book")         bookRoom(btn.dataset.room);
+    if (act === "cancel")       cancelBooking(btn.dataset.id);
+    if (act === "alloc")        saveAllocation(btn.dataset.id);
+    if (act === "remove-teach") removeTeach(btn.dataset.id);
+  });
+
+  // ================= Init =================
+  el("bk-date").value = TODAY;
+  el("bk-date").min = TODAY;
+  el("av-date").value = TODAY;
+  el("in-date").value = TODAY;
+  showLanding();
+</script>
+</body>
+</html>
